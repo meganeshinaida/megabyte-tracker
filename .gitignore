@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Local data — never commit personal usage data
+*.sqlite
+*.sqlite3
+*.db
+data/
+dumps/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
