@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import pytest
+from fakes import fake_runner
+
+from megabyte_tracker import cli
+from megabyte_tracker.phone import adb
+
+NO_DEVICE = "List of devices attached\n\n"
+
+
+@pytest.fixture
+def db(tmp_path):
+    return str(tmp_path / "usage.sqlite")
+
+
+def use_runner(monkeypatch, runner):
+    monkeypatch.setattr(adb, "run_adb", runner)
+
+
+def test_collect_quiet_no_device_exits_zero(monkeypatch, db, capsys):
+    use_runner(monkeypatch, fake_runner(NO_DEVICE))
+    assert cli.main(["collect", "--quiet", "--db", db]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_collect_no_device_exits_two_with_message(monkeypatch, db, capsys):
+    use_runner(monkeypatch, fake_runner(NO_DEVICE))
+    assert cli.main(["collect", "--db", db]) == 2
+    assert "No phone found" in capsys.readouterr().err
+
+
+def test_collect_unauthorized_exits_two_even_when_quiet(monkeypatch, db, capsys):
+    use_runner(monkeypatch, fake_runner("List of devices attached\nX\tunauthorized\n"))
+    assert cli.main(["collect", "--quiet", "--db", db]) == 2
+    assert "Allow" in capsys.readouterr().err
+
+
+def test_collect_prints_summary(monkeypatch, db, capsys):
+    use_runner(monkeypatch, fake_runner())
+    assert cli.main(["collect", "--db", db]) == 0
+    out = capsys.readouterr().out
+    assert "Collected 4 buckets from TECNO KG7h" in out
+    assert "4 new/updated" in out
+
+
+def test_collect_save_raw_writes_dumps(monkeypatch, db, tmp_path):
+    use_runner(monkeypatch, fake_runner())
+    raw = tmp_path / "raw"
+    assert cli.main(["collect", "--db", db, "--save-raw", str(raw)]) == 0
+    names = sorted(p.name for p in raw.iterdir())
+    assert len(names) == 2
+    assert any("netstats" in n for n in names) and any("packages" in n for n in names)
