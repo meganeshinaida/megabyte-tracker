@@ -1,0 +1,39 @@
+Configs:
+  netstats_combine_subtype_enabled=false
+Active interfaces:
+  iface=ccmni1 ident=[{type=MOBILE, subType=13, subscriberId=000000000000001..., metered=true, defaultNetwork=false}]
+Stats Providers:
+Dev stats:
+  Pending bytes: 100
+  Complete history:
+  ident=[{type=MOBILE, subType=0, subscriberId=000000000000001..., metered=true, defaultNetwork=true}] uid=-1 set=ALL tag=0x0
+    NetworkStatsHistory: bucketDuration=3600
+      st=1796277600 rb=999999 rp=7 tb=999999 tp=17 op=0
+UID stats:
+  Pending bytes: 200
+  Complete history:
+  ident=[{type=MOBILE, subType=13, subscriberId=000000000000001..., metered=true, defaultNetwork=true}] uid=10290 set=FOREGROUND tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796270400 rb=1000 rp=4 tb=200 tp=2 op=0
+      st=1796277600 rb=3000 rp=6 tb=400 tp=3 op=0
+  ident=[{type=MOBILE, subType=3, subscriberId=000000000000002..., metered=true, defaultNetwork=false}] uid=10290 set=FOREGROUND tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796277600 rb=500 rp=1 tb=50 tp=1 op=0
+  ident=[{type=WIFI, subType=0, networkId="TestNet", metered=false, defaultNetwork=true}] uid=10146 set=DEFAULT tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796270400 rb=70000 rp=60 tb=7000 tp=20 op=0
+  ident=[{type=VPN, subType=0, metered=false, defaultNetwork=true}] uid=10146 set=DEFAULT tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796270400 rb=88888 rp=60 tb=8888 tp=20 op=0
+  ident=[{type=MOBILE, subType=13, subscriberId=000000000000001..., metered=true, defaultNetwork=true}] uid=-5 set=DEFAULT tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796263200 rb=5000000 rp=4000 tb=250000 tp=900 op=0
+  ident=[{type=MOBILE, subType=13, subscriberId=000000000000001..., metered=true, defaultNetwork=true}] uid=10146 set=ALL tag=0x0
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796270400 rb=77777 rp=1 tb=7777 tp=1 op=0
+UID tag stats:
+  Pending bytes: 0
+  Complete history:
+  ident=[{type=MOBILE, subType=13, subscriberId=000000000000001..., metered=true, defaultNetwork=true}] uid=10290 set=FOREGROUND tag=0xffffff01
+    NetworkStatsHistory: bucketDuration=7200
+      st=1796277600 rb=66666 rp=1 tb=6666 tp=1 op=0
