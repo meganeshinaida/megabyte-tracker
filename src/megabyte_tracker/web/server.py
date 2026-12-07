@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from megabyte_tracker import analysis, store
+from megabyte_tracker.recap import build_recap
 
 STATIC = Path(__file__).parent / "static"
 LOOPBACK = {"127.0.0.1": "127.0.0.1", "localhost": "127.0.0.1", "::1": "::1"}
@@ -79,7 +80,15 @@ def api_days(conn, query):
     }
 
 
+def api_recap(conn, query):
+    year = query.get("year", [str(datetime.now().year)])[0]
+    if not (year.isdigit() and len(year) == 4):
+        raise BadRequest("year must look like 2026")
+    return build_recap(conn, int(year), int(time.time()))
+
+
 ROUTES: dict[str, Callable] = {
+    "/api/recap": api_recap,
     "/api/summary": api_summary,
     "/api/top": api_top,
     "/api/hours": api_hours,

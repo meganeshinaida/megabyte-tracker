@@ -67,3 +67,28 @@ def test_top_prints_table(tmp_path, capsys):
 def test_top_rejects_bad_days(tmp_path, capsys):
     with pytest.raises(SystemExit):
         cli.main(["top", "--db", str(tmp_path / "x.sqlite"), "--days", "-3"])
+
+
+def test_estimate_stores_gigabytes(tmp_path, capsys):
+    db = tmp_path / "e.sqlite"
+    assert cli.main(["estimate", "2026-03", "--mobile-gb", "30", "--db", str(db)]) == 0
+    from megabyte_tracker import store
+
+    row = store.open_db(db).execute("SELECT month, mobile_bytes FROM estimates").fetchone()
+    assert row == ("2026-03", 30 * 2**30)
+
+
+def test_estimate_bad_month_exits_two(tmp_path, capsys):
+    db = str(tmp_path / "e.sqlite")
+    assert cli.main(["estimate", "2026-13", "--mobile-gb", "1", "--db", db]) == 2
+    assert "2026-03" in capsys.readouterr().err
+
+
+def test_recap_prints_summary(tmp_path, capsys):
+    from seed import seeded_db
+
+    db = tmp_path / "r.sqlite"
+    seeded_db(db).close()
+    assert cli.main(["recap", "2026", "--db", str(db)]) == 0
+    out = capsys.readouterr().out
+    assert "Your 2026" in out and "Generous Host" in out and "recap.html?year=2026" in out

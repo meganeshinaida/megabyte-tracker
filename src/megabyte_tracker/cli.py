@@ -103,6 +103,49 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_estimate(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        store.save_estimate(conn, args.month, round(args.mobile_gb * 2**30))
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    finally:
+        conn.close()
+    print(f"Saved an estimate of {args.mobile_gb:g} GB of mobile data for {args.month}.")
+    return 0
+
+
+def cmd_recap(args: argparse.Namespace) -> int:
+    from megabyte_tracker.recap import build_recap
+
+    year = args.year or datetime.now().year
+    conn = _open(args)
+    try:
+        data = build_recap(conn, year, int(time.time()))
+    finally:
+        conn.close()
+    gb = 2**30
+    print(f"Your {year} online")
+    if not data["measured_days"]:
+        print("  No data for this year yet. Run `mbt collect` with your phone connected.")
+    else:
+        print(
+            f"  Measured: {data['measured_from']} to {data['measured_to']} "
+            f"({data['measured_days']} days)"
+        )
+        print(f"  Mobile data: {data['mobile_total'] / gb:.1f} GB")
+        print(f"  Hotspot: {data['hotspot_total'] / gb:.1f} GB ({data['hotspot_share']:.0%})")
+        if data["top_mobile_app"]:
+            print(f"  Top app on mobile data: {data['top_mobile_app']}")
+        print(f"  You are: {data['persona']}")
+        if data["year_estimate"]:
+            est = data["year_estimate"]
+            print(f"  Whole year (estimated): {est['mobile_total'] / gb:.1f} GB mobile data")
+    print(f"  Story: run `mbt serve` and open /recap.html?year={year}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mbt", description="Find out where every megabyte of your internet goes."
@@ -130,6 +173,17 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--no-browser", action="store_true")
     serve.set_defaults(func=cmd_serve)
+
+    estimate = with_db(
+        sub.add_parser("estimate", help="add your carrier's figure for a month (marked estimated)")
+    )
+    estimate.add_argument("month", help="e.g. 2026-03")
+    estimate.add_argument("--mobile-gb", type=float, required=True)
+    estimate.set_defaults(func=cmd_estimate)
+
+    recap = with_db(sub.add_parser("recap", help="summary of your year online"))
+    recap.add_argument("year", nargs="?", type=int)
+    recap.set_defaults(func=cmd_recap)
 
     return parser
 

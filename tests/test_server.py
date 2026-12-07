@@ -79,3 +79,11 @@ def test_static_has_no_remote_urls():
         if path.is_file():
             urls = set(re.findall(r"https?://[^\s\"')]+", path.read_text())) - allowed
             assert not urls, f"{path.name} references {urls}"
+
+
+def test_api_recap(base_url):
+    data = json.loads(get(base_url + "/api/recap?year=2026")[2])
+    assert data["year"] == 2026 and data["persona"]
+    with pytest.raises(urllib.error.HTTPError) as err:
+        get(base_url + "/api/recap?year=abc")
+    assert err.value.code == 400
