@@ -216,13 +216,33 @@ async function init() {
     bar.append(document.createElement("i"));
     return bar;
   }));
-  $("prev").addEventListener("click", () => go(-1));
-  $("next").addEventListener("click", () => go(1));
+  // A short tap moves; holding pauses, and letting go of a hold must not also move.
+  let pressedAt = 0;
+  let wasHold = false;
+  const tap = (delta) => () => {
+    if (wasHold) {
+      wasHold = false;
+      return;
+    }
+    go(delta);
+  };
+  $("prev").addEventListener("click", tap(-1));
+  $("next").addEventListener("click", tap(1));
   $("save").addEventListener("click", saveImage);
   const story = $("story");
-  story.addEventListener("pointerdown", (e) => { if (e.target.closest(".nav")) pause(); });
-  story.addEventListener("pointerup", resume);
-  story.addEventListener("pointercancel", resume);
+  story.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".nav")) return;
+    pressedAt = performance.now();
+    pause();
+  });
+  const release = () => {
+    if (!pressedAt) return;
+    wasHold = performance.now() - pressedAt > 250;
+    pressedAt = 0;
+    resume();
+  };
+  story.addEventListener("pointerup", release);
+  story.addEventListener("pointercancel", release);
   addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight") go(1);
     if (e.key === "ArrowLeft") go(-1);

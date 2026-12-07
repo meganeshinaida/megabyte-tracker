@@ -116,7 +116,17 @@ def _handler(db_path: Path) -> type[BaseHTTPRequestHandler]:
         def _json(self, status: int, payload) -> None:
             self._send(status, json.dumps(payload).encode(), "application/json; charset=utf-8")
 
+        def _host_allowed(self) -> bool:
+            # Blocks DNS rebinding: a web page that points its own domain at
+            # 127.0.0.1 still sends its domain in the Host header.
+            port = self.server.server_address[1]
+            allowed = {f"{h}:{port}" for h in ("127.0.0.1", "localhost", "[::1]")}
+            return self.headers.get("Host", "") in allowed
+
         def do_GET(self):
+            if not self._host_allowed():
+                self._send(HTTPStatus.FORBIDDEN, b"Forbidden", "text/plain; charset=utf-8")
+                return
             url = urlparse(self.path)
             if url.path in ROUTES:
                 conn = store.open_db(db_path)

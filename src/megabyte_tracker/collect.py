@@ -52,7 +52,8 @@ def collect_phone(
 
     store.save_device(conn, device_id, info, now)
     store.save_app_labels(conn, device_id, labels)
-    changed = store.save_buckets(conn, buckets)
+    dropped = store.drop_missing(conn, device_id, buckets)
+    changed = store.save_buckets(conn, buckets) + dropped
 
     starts = [b.start for b in buckets]
     return CollectResult(

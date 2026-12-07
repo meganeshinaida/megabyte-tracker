@@ -93,3 +93,17 @@ def test_recap_page_served(base_url):
     status, ctype, body = get(base_url + "/recap.html")
     assert status == 200 and ctype.startswith("text/html")
     assert b"recap.js" in body
+
+
+def test_foreign_host_header_rejected(base_url):
+    port = base_url.rsplit(":", 1)[1]
+    req = urllib.request.Request(
+        base_url + "/api/top?days=all", headers={"Host": f"evil.example:{port}"}
+    )
+    with pytest.raises(urllib.error.HTTPError) as err:
+        urllib.request.urlopen(req, timeout=5)
+    assert err.value.code == 403
+    ok = urllib.request.Request(
+        base_url + "/api/top?days=all", headers={"Host": f"localhost:{port}"}
+    )
+    assert urllib.request.urlopen(ok, timeout=5).status == 200

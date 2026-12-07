@@ -59,3 +59,16 @@ def test_no_subscriber_id_leaks(buckets):
 
 def test_empty_input_returns_no_buckets():
     assert parse_uid_history("", device_id="x") == []
+
+
+def test_unrecognised_format_raises():
+    from megabyte_tracker.phone.netstats import UnrecognisedFormat
+
+    text = (
+        "UID stats:\n"
+        "  ident=[{type=0, ratType=13, metered=true}] uid=10290 set=FOREGROUND tag=0x0\n"
+        "    NetworkStatsHistory: bucketDuration=7200\n"
+        "      st=1796270400 rb=1000 rp=4 tb=200 tp=2 op=0\n"
+    )
+    with pytest.raises(UnrecognisedFormat):
+        parse_uid_history(text, device_id="x")

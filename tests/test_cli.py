@@ -105,3 +105,11 @@ def test_schedule_install_and_remove(monkeypatch, tmp_path, capsys):
     assert "every 2 hours" in capsys.readouterr().out
     assert cli.main(["schedule", "remove"]) == 0
     assert not (tmp_path / schedule.TIMER).exists()
+
+
+def test_collect_unrecognised_format_exits_two(monkeypatch, db, capsys):
+    run = fake_runner()
+    bad = "UID stats:\n  ident=[{type=0}] uid=1 set=DEFAULT tag=0x0\n      st=1 rb=1 rp=1 tb=1\n"
+    use_runner(monkeypatch, lambda argv: bad if "netstats" in argv else run(argv))
+    assert cli.main(["collect", "--quiet", "--db", db]) == 2
+    assert "format" in capsys.readouterr().err

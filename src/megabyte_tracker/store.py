@@ -93,6 +93,36 @@ def save_buckets(conn: sqlite3.Connection, buckets: list[UsageBucket]) -> int:
     return conn.total_changes - before
 
 
+def drop_missing(conn: sqlite3.Connection, device_id: str, buckets: list[UsageBucket]) -> int:
+    """Delete stored measured rows inside the dump's time window that the dump no longer has.
+
+    A dump is complete for the window it covers. When an app is uninstalled,
+    Android moves its history to the "removed apps" uid; without this, those
+    bytes would be counted twice. Rows older than the dump are kept.
+    """
+    if not buckets:
+        return 0
+    first = min(b.start for b in buckets)
+    last = max(b.start for b in buckets)
+    keep = {(b.network, b.uid, b.state, b.start) for b in buckets}
+    stale = [
+        row
+        for row in conn.execute(
+            "SELECT network, uid, state, start FROM usage "
+            "WHERE device_id = ? AND kind = 'measured' AND start >= ? AND start <= ?",
+            (device_id, first, last),
+        )
+        if tuple(row) not in keep
+    ]
+    with conn:
+        conn.executemany(
+            "DELETE FROM usage WHERE device_id = ? AND network = ? AND uid = ? AND state = ? "
+            "AND start = ?",
+            [(device_id, *row) for row in stale],
+        )
+    return len(stale)
+
+
 def save_app_labels(conn: sqlite3.Connection, device_id: str, labels: dict[int, str]) -> None:
     with conn:
         conn.executemany(

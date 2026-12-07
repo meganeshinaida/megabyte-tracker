@@ -11,6 +11,7 @@ from pathlib import Path
 from megabyte_tracker import __version__, analysis, store
 from megabyte_tracker.collect import collect_phone
 from megabyte_tracker.phone import adb
+from megabyte_tracker.phone.netstats import UnrecognisedFormat
 
 
 def _date(ts: int) -> str:
@@ -36,7 +37,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
             return 0
         print(exc, file=sys.stderr)
         return 2
-    except adb.AdbError as exc:
+    except (adb.AdbError, UnrecognisedFormat) as exc:
         print(exc, file=sys.stderr)
         return 2
     finally:

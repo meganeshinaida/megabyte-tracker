@@ -23,6 +23,10 @@ _NETWORKS = {"MOBILE": "mobile", "WIFI": "wifi"}
 _STATES = {"DEFAULT": "background", "FOREGROUND": "foreground"}
 
 
+class UnrecognisedFormat(ValueError):
+    """The phone's stats exist but are printed in a layout this version can't read."""
+
+
 def _uid_section(text: str) -> list[str]:
     lines = text.splitlines()
     try:
@@ -41,11 +45,14 @@ def parse_uid_history(text: str, device_id: str) -> list[UsageBucket]:
     totals: dict[tuple[str, int, str, int, int], list[int]] = defaultdict(lambda: [0, 0])
     current: tuple[str, int, str] | None = None
     duration = 0
+    idents = known_types = 0
 
     for line in _uid_section(text):
         ident = _IDENT.match(line)
         if ident:
             net_type, uid, state, tag = ident.groups()
+            idents += 1
+            known_types += net_type in _NETWORKS
             if net_type in _NETWORKS and state in _STATES and int(tag, 16) == 0:
                 current = (_NETWORKS[net_type], int(uid), _STATES[state])
             else:
@@ -65,6 +72,11 @@ def parse_uid_history(text: str, device_id: str) -> list[UsageBucket]:
             acc[0] += rx
             acc[1] += tx
 
+    if idents and not known_types:
+        raise UnrecognisedFormat(
+            "This phone prints its data usage in a format megabyte-tracker can't read yet. "
+            "Please open an issue with your Android version (and an anonymised sample)."
+        )
     return [
         UsageBucket(device_id, network, uid, state, start, duration, rx, tx)
         for (network, uid, state, start, duration), (rx, tx) in sorted(totals.items())

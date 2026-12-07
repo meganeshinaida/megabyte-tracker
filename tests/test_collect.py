@@ -39,3 +39,35 @@ def test_collect_twice_changes_nothing_the_second_time():
     again = collect_phone(conn, fake_runner(), serial=None, now=2)
     assert again.changed == 0
     assert conn.execute("SELECT COUNT(*) FROM usage").fetchone()[0] == 4
+
+
+def test_uninstalled_app_moves_to_removed_without_double_count():
+    from fakes import FIXTURES
+
+    conn = store.open_db(":memory:")
+    collect_phone(conn, fake_runner(), serial=None, now=1)
+    before = conn.execute("SELECT SUM(rx + tx) FROM usage").fetchone()[0]
+
+    # Android moves an uninstalled app's history (uid 10290) into uid -4.
+    text = (FIXTURES / "netstats_uid_android11.txt").read_text().replace("uid=10290", "uid=-4")
+    run = fake_runner()
+
+    def runner(argv):
+        return text if "netstats" in argv else run(argv)
+
+    collect_phone(conn, runner, serial=None, now=2)
+    after = conn.execute("SELECT SUM(rx + tx) FROM usage").fetchone()[0]
+    assert after == before
+    uids = {u for (u,) in conn.execute("SELECT DISTINCT uid FROM usage")}
+    assert 10290 not in uids and -4 in uids
+
+
+def test_rows_older_than_the_dump_are_kept():
+    from megabyte_tracker.models import UsageBucket
+
+    conn = store.open_db(":memory:")
+    result = collect_phone(conn, fake_runner(), serial=None, now=1)
+    old = UsageBucket(result.device_id, "mobile", 10999, "background", 1000, 7200, 5, 5)
+    store.save_buckets(conn, [old])
+    collect_phone(conn, fake_runner(), serial=None, now=2)
+    assert conn.execute("SELECT COUNT(*) FROM usage WHERE uid = 10999").fetchone()[0] == 1
