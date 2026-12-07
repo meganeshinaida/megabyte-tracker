@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Your year online · megabyte-tracker</title>
+  <link rel="stylesheet" href="recap.css">
+</head>
+<body>
+  <main class="stage">
+    <div class="story" id="story" aria-live="polite">
+      <div class="progress" id="progress"></div>
+      <section class="slide" id="slide">
+        <p class="kicker" id="kicker">Loading your year…</p>
+        <h1 class="big" id="big"></h1>
+        <ol class="lines" id="lines"></ol>
+        <p class="badge" id="badge" hidden></p>
+      </section>
+      <button class="nav prev" id="prev" aria-label="Previous slide"></button>
+      <button class="nav next" id="next" aria-label="Next slide"></button>
+      <footer class="brand">megabyte-tracker</footer>
+    </div>
+    <div class="actions">
+      <button id="save">Save image</button>
+      <a href="/">Back to dashboard</a>
+    </div>
+  </main>
+  <script type="module" src="recap.js"></script>
+</body>
+</html>
