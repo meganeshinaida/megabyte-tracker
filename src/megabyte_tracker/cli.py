@@ -146,6 +146,30 @@ def cmd_recap(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_schedule(args: argparse.Namespace) -> int:
+    import shutil
+    import subprocess
+
+    from megabyte_tracker import schedule
+
+    unit_dir = schedule.default_unit_dir()
+    try:
+        if args.action == "install":
+            mbt_path = shutil.which("mbt") or str(Path(sys.argv[0]).resolve())
+            schedule.install(unit_dir, mbt_path, run=schedule._systemctl)
+            print(
+                "Automatic collection is on: every 2 hours, whenever your phone is connected.\n"
+                f"Using {mbt_path}. Turn it off with `mbt schedule remove`."
+            )
+        else:
+            schedule.remove(unit_dir, run=schedule._systemctl)
+            print("Automatic collection is off.")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"Could not change the schedule: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mbt", description="Find out where every megabyte of your internet goes."
@@ -184,6 +208,10 @@ def build_parser() -> argparse.ArgumentParser:
     recap = with_db(sub.add_parser("recap", help="summary of your year online"))
     recap.add_argument("year", nargs="?", type=int)
     recap.set_defaults(func=cmd_recap)
+
+    sched = sub.add_parser("schedule", help="collect automatically every 2 hours")
+    sched.add_argument("action", choices=["install", "remove"])
+    sched.set_defaults(func=cmd_schedule)
 
     return parser
 

@@ -29,8 +29,8 @@ actually enjoy reading.
 
 ## Features
 
-> 🚧 The project is in early development. The list below is the plan for the first release;
-> see the [roadmap](#roadmap) for progress.
+> 🚧 Version 0.1 covers the phone, the dashboard and the yearly recap. Laptop tracking and
+> per-person hotspot usage are next — see the [roadmap](#roadmap).
 
 - 📱 **Phone, per app** — bytes used by every Android app, split **mobile data vs Wi-Fi**
   and **foreground vs background**, hour by hour. Read over USB or wireless debugging with `adb`.
@@ -86,16 +86,62 @@ No Android Studio needed.
 
 ## Getting started
 
-> Installation instructions will land with the first release. Watch or star the repo to follow along.
+### 1. Install
+
+```bash
+git clone https://github.com/meganeshinaida/megabyte-tracker.git
+cd megabyte-tracker
+uv tool install .
+```
+
+This gives you the `mbt` command.
+
+### 2. Connect your phone
+
+1. On the phone: **Settings → About phone → tap "Build number" 7 times** to unlock Developer options.
+2. **Settings → System → Developer options → turn on USB debugging.**
+3. Plug the phone in and tap **Allow** on the *"Allow USB debugging?"* popup.
+4. Check: `adb devices` should list your phone as `device`.
+
+### 3. Use it
+
+| Command | What it does |
+|---|---|
+| `mbt collect` | Reads your phone's data usage and saves it locally |
+| `mbt top` | Top apps on mobile data for the last 30 days (`--network wifi`, `--days all`) |
+| `mbt serve` | Opens the dashboard in your browser (`http://127.0.0.1:8765`) |
+| `mbt recap 2026` | Your year in numbers; the animated story is at `/recap.html?year=2026` |
+| `mbt estimate 2026-03 --mobile-gb 30` | Add your carrier's figure for a month the phone forgot (shown as **estimated**) |
+| `mbt schedule install` | Collect automatically every 2 hours whenever the phone is connected |
+
+Your data lives in `~/.local/share/megabyte-tracker/usage.sqlite`. Delete that file to start over.
+
+### Reading the results
+
+- **Hotspot sharing** is data other devices (your laptop, friends) used through your phone.
+  If it's big, turn the hotspot off when idle, set a hotspot data limit, and on Ubuntu mark the
+  hotspot Wi-Fi as *metered* so the laptop stops background downloads on it.
+- **Background %** is data an app used while you weren't using it. High values are worth
+  restricting in *App info → Mobile data → Background data*.
+- **Spikes** are days far above a normal day.
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
 
 ## Roadmap
 
-- [ ] Phone collector (`adb` + `dumpsys netstats`, app name mapping)
-- [ ] Local storage and history
+- [x] Phone collector (`adb` + `dumpsys netstats`, app name mapping)
+- [x] Local storage and history
+- [x] Diagnosis dashboard
+- [x] Year Wrapped story + share images
+- [x] Automatic collection every 2 hours
 - [ ] Laptop collector (per network, hotspot-tethering detection)
-- [ ] Diagnosis dashboard
 - [ ] Laptop hotspot: usage per connected device
-- [ ] Year Wrapped story + share images
 - [ ] Android app (on-device version for people without a laptop)
 - [ ] Optional: per-person phone hotspot usage on rooted phones
 

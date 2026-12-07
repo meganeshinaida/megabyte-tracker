@@ -92,3 +92,16 @@ def test_recap_prints_summary(tmp_path, capsys):
     assert cli.main(["recap", "2026", "--db", str(db)]) == 0
     out = capsys.readouterr().out
     assert "Your 2026" in out and "Generous Host" in out and "recap.html?year=2026" in out
+
+
+def test_schedule_install_and_remove(monkeypatch, tmp_path, capsys):
+    from megabyte_tracker import schedule
+
+    calls = []
+    monkeypatch.setattr(schedule, "_systemctl", calls.append)
+    monkeypatch.setattr(schedule, "default_unit_dir", lambda: tmp_path)
+    assert cli.main(["schedule", "install"]) == 0
+    assert (tmp_path / schedule.TIMER).exists()
+    assert "every 2 hours" in capsys.readouterr().out
+    assert cli.main(["schedule", "remove"]) == 0
+    assert not (tmp_path / schedule.TIMER).exists()
