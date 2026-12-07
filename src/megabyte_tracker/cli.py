@@ -4,10 +4,11 @@
 import argparse
 import sys
 import time
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from megabyte_tracker import __version__, store
+from megabyte_tracker import __version__, analysis, store
 from megabyte_tracker.collect import collect_phone
 from megabyte_tracker.phone import adb
 
@@ -52,6 +53,56 @@ def cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _days(value: str) -> str:
+    if value == "all" or (value.isdigit() and int(value) > 0):
+        return value
+    raise argparse.ArgumentTypeError("use a positive number of days or 'all'")
+
+
+def _window(days: str) -> tuple[int, int]:
+    if days == "all":
+        return 0, 2**62
+    now = int(time.time())
+    return now - int(days) * 86400, now + 86400
+
+
+def cmd_top(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        network = None if args.network == "all" else args.network
+        apps = analysis.top_apps(conn, network, *_window(args.days), limit=args.limit)
+    finally:
+        conn.close()
+    if not apps:
+        print("No data in this range yet. Run `mbt collect` with your phone connected.")
+        return 0
+    width = max(len("App"), *(len(a.label) for a in apps))
+    print(f"{'App':<{width}}  {'MB':>9}  {'Background':>10}")
+    for app in apps:
+        share = app.background / app.total if app.total else 0
+        print(f"{app.label:<{width}}  {app.total / 2**20:>9.0f}  {share:>10.0%}")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    from megabyte_tracker.web.server import make_server
+
+    db_path = args.db or store.default_db_path()
+    store.open_db(db_path).close()
+    httpd = make_server(db_path, "127.0.0.1", args.port)
+    url = f"http://127.0.0.1:{httpd.server_address[1]}/"
+    print(f"Dashboard running at {url}  (Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mbt", description="Find out where every megabyte of your internet goes."
@@ -68,6 +119,17 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("--quiet", action="store_true", help="no output when no phone is found")
     collect.add_argument("--save-raw", metavar="DIR", help="also keep the raw phone dumps here")
     collect.set_defaults(func=cmd_collect)
+
+    top = with_db(sub.add_parser("top", help="show the apps that used the most data"))
+    top.add_argument("--network", choices=["mobile", "wifi", "all"], default="mobile")
+    top.add_argument("--days", type=_days, default="30", help="number of days, or 'all'")
+    top.add_argument("--limit", type=int, default=15)
+    top.set_defaults(func=cmd_top)
+
+    serve = with_db(sub.add_parser("serve", help="open the dashboard in your browser"))
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--no-browser", action="store_true")
+    serve.set_defaults(func=cmd_serve)
 
     return parser
 

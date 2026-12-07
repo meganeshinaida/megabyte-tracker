@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>megabyte-tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>megabyte-tracker</h1>
+      <p class="muted" id="window">Loading…</p>
+    </div>
+    <nav class="tabs" id="range" aria-label="Time range">
+      <button data-days="7">7 days</button>
+      <button data-days="30" aria-pressed="true">30 days</button>
+      <button data-days="90">90 days</button>
+      <button data-days="all">All</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="tiles">
+      <article class="tile"><h2>Mobile data</h2><p class="big" id="t-mobile">–</p></article>
+      <article class="tile"><h2>Wi-Fi</h2><p class="big" id="t-wifi">–</p></article>
+      <article class="tile accent"><h2>Hotspot sharing</h2><p class="big" id="t-hotspot">–</p>
+        <p class="muted" id="t-hotspot-share"></p></article>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>What used your data</h2>
+        <nav class="tabs small" id="network" aria-label="Network">
+          <button data-network="mobile" aria-pressed="true">Mobile</button>
+          <button data-network="wifi">Wi-Fi</button>
+          <button data-network="all">Both</button>
+        </nav>
+      </div>
+      <p class="legend"><span class="sw fg"></span>while you used it
+        <span class="sw bg"></span>in the background</p>
+      <ol class="bars" id="top"></ol>
+    </section>
+
+    <section class="grid2">
+      <article class="card">
+        <h2>When your mobile data goes</h2>
+        <p class="muted">By hour of the day</p>
+        <div id="hours" class="chart"></div>
+      </article>
+      <article class="card">
+        <h2>Biggest days</h2>
+        <p class="muted">Mobile data · <span class="badge">spike</span> = far above a normal day</p>
+        <ol class="days" id="days"></ol>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>Month by month</h2>
+      <p class="legend"><span class="sw mobile"></span>mobile <span class="sw wifi"></span>Wi-Fi</p>
+      <div id="months" class="chart"></div>
+    </section>
+
+    <p class="foot muted">All data stays on this computer. <a href="recap.html">See your recap →</a></p>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

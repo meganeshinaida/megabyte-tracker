@@ -50,3 +50,20 @@ def test_collect_save_raw_writes_dumps(monkeypatch, db, tmp_path):
     names = sorted(p.name for p in raw.iterdir())
     assert len(names) == 2
     assert any("netstats" in n for n in names) and any("packages" in n for n in names)
+
+
+def test_top_prints_table(tmp_path, capsys):
+    from seed import seeded_db
+
+    db = tmp_path / "seeded.sqlite"
+    seeded_db(db).close()
+    assert cli.main(["top", "--db", str(db), "--days", "all"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].split() == ["App", "MB", "Background"]
+    assert lines[1].startswith("Hotspot / tethering")
+    assert "2000" in lines[1] and "100%" in lines[1]
+
+
+def test_top_rejects_bad_days(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["top", "--db", str(tmp_path / "x.sqlite"), "--days", "-3"])
