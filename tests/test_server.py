@@ -87,3 +87,9 @@ def test_api_recap(base_url):
     with pytest.raises(urllib.error.HTTPError) as err:
         get(base_url + "/api/recap?year=abc")
     assert err.value.code == 400
+
+
+def test_recap_page_served(base_url):
+    status, ctype, body = get(base_url + "/recap.html")
+    assert status == 200 and ctype.startswith("text/html")
+    assert b"recap.js" in body
