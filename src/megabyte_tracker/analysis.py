@@ -70,7 +70,8 @@ def totals(conn: sqlite3.Connection, start: int, end: int) -> dict[str, int]:
     ):
         result[network] = total
     (hotspot,) = conn.execute(
-        "SELECT COALESCE(SUM(rx + tx), 0) FROM usage WHERE uid = ? AND start >= ? AND start < ?",
+        "SELECT COALESCE(SUM(rx + tx), 0) FROM usage "
+        "WHERE uid = ? AND network = 'mobile' AND start >= ? AND start < ?",
         (HOTSPOT_UID, start, end),
     ).fetchone()
     result["hotspot"] = hotspot

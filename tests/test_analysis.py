@@ -94,3 +94,12 @@ def test_empty_database_is_safe():
     assert analysis.totals(empty, *ALL) == {"mobile": 0, "wifi": 0, "hotspot": 0}
     assert analysis.spikes(empty, *ALL) == []
     assert analysis.measured_range(empty) is None
+
+
+def test_hotspot_total_counts_mobile_data_only(conn):
+    from seed import b, ts
+
+    from megabyte_tracker import store
+
+    store.save_buckets(conn, [b(-5, "wifi", "background", ts(2026, 2, 7, 12), 700)])
+    assert analysis.totals(conn, *ALL)["hotspot"] == 2000 * MIB
