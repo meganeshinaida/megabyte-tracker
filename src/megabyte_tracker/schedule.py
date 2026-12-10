@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Collect automatically every 2 hours with a systemd user timer.
+"""Collect automatically: the phone every 2 hours, laptop counters every 5 minutes.
 
 The phone only keeps a rolling window of history, so regular collection is
 what lets megabyte-tracker build a full year. When no phone is connected the
@@ -13,6 +13,9 @@ from pathlib import Path
 NAME = "megabyte-tracker-collect"
 SERVICE = f"{NAME}.service"
 TIMER = f"{NAME}.timer"
+SAMPLE = "megabyte-tracker-sample"
+SAMPLE_SERVICE = f"{SAMPLE}.service"
+SAMPLE_TIMER = f"{SAMPLE}.timer"
 
 Run = Callable[[list[str]], object]
 
@@ -50,7 +53,31 @@ RandomizedDelaySec=300
 [Install]
 WantedBy=timers.target
 """
-    return {SERVICE: service, TIMER: timer}
+    sample_service = f"""[Unit]
+Description=megabyte-tracker: sample laptop network counters
+
+[Service]
+Type=oneshot
+ExecStart={_quote(mbt_path)} sample --notify
+Nice=15
+IOSchedulingClass=idle
+"""
+    sample_timer = """[Unit]
+Description=megabyte-tracker: sample laptop usage every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+"""
+    return {
+        SERVICE: service,
+        TIMER: timer,
+        SAMPLE_SERVICE: sample_service,
+        SAMPLE_TIMER: sample_timer,
+    }
 
 
 def install(unit_dir: Path, mbt_path: str, run: Run = _systemctl) -> None:
@@ -58,12 +85,13 @@ def install(unit_dir: Path, mbt_path: str, run: Run = _systemctl) -> None:
     for name, content in unit_files(mbt_path).items():
         (unit_dir / name).write_text(content)
     run(["systemctl", "--user", "daemon-reload"])
-    run(["systemctl", "--user", "enable", "--now", TIMER])
+    run(["systemctl", "--user", "enable", "--now", TIMER, SAMPLE_TIMER])
 
 
 def remove(unit_dir: Path, run: Run = _systemctl) -> None:
-    if (unit_dir / TIMER).exists():
-        run(["systemctl", "--user", "disable", "--now", TIMER])
-    for name in (SERVICE, TIMER):
+    timers = [t for t in (TIMER, SAMPLE_TIMER) if (unit_dir / t).exists()]
+    if timers:
+        run(["systemctl", "--user", "disable", "--now", *timers])
+    for name in (SERVICE, TIMER, SAMPLE_SERVICE, SAMPLE_TIMER):
         (unit_dir / name).unlink(missing_ok=True)
     run(["systemctl", "--user", "daemon-reload"])

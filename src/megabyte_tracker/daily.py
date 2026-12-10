@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from megabyte_tracker import analysis
+from megabyte_tracker import analysis, laptop
 
 MIB = 2**20
 GIB = 2**30
@@ -17,6 +17,7 @@ SPIKE_FACTOR = 2
 SPIKE_MIN = 300 * MIB
 BACKGROUND_MIN = 300 * MIB
 HOTSPOT_MIN = 1 * GIB
+LAPTOP_METERED_MIN = 500 * 2**20
 LOW_BUNDLE_SHARE = 0.1
 
 
@@ -161,6 +162,15 @@ def check_alerts(conn: sqlite3.Connection, now: int) -> list[Alert]:
                 "hotspot",
                 "Your hotspot is sharing a lot",
                 f"{_fmt(report['hotspot'])} went to other devices today. Turn it off if idle.",
+            )
+        )
+    on_metered = laptop.metered_today(conn, now)
+    if on_metered > LAPTOP_METERED_MIN:
+        alerts.append(
+            Alert(
+                "laptop_metered",
+                "Your laptop is using your phone's data",
+                f"{_fmt(on_metered)} today on a metered network such as your hotspot.",
             )
         )
     bundle = report["bundle"]

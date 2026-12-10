@@ -194,6 +194,7 @@ function saveImage() {
   ctx.globalAlpha = 0.75;
   ctx.fillText("megabyte-tracker", pad, H - 150);
   canvas.toBlob((blob) => {
+    if (!blob) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `my-year-online-${index + 1}.png`;
@@ -205,7 +206,7 @@ function saveImage() {
 async function init() {
   const year = new URLSearchParams(location.search).get("year") ?? new Date().getFullYear();
   const res = await fetch(`/api/recap?year=${encodeURIComponent(year)}`);
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     $("kicker").textContent = data.error ?? "Could not load the recap.";
     return;

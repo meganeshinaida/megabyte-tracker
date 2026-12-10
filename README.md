@@ -29,9 +29,6 @@ actually enjoy reading.
 
 ## Features
 
-> 🚧 Version 0.1 covers the phone, the dashboard and the yearly recap. Laptop tracking and
-> per-person hotspot usage are next — see the [roadmap](#roadmap).
-
 - 📅 **Today, every day** — today's mobile data against a normal day, and the apps behind it.
 - 📦 **Bundle tracking** — how much of your data bundle is left and the day it will run out at
   your current pace.
@@ -75,7 +72,7 @@ Usage data says a lot about a person. So:
 ```
 
 1. **Collect** — read the phone's network statistics (`dumpsys netstats`) and sample the laptop's
-   network counters a few times an hour. Lightweight by design: no packet capture.
+   network counters every 5 minutes (`/sys/class/net`, NetworkManager, `iw` for hotspot devices). Lightweight by design: no packet capture.
 2. **Store** — append usage buckets to a local SQLite database, de-duplicated.
 3. **Analyse** — top apps, background share, spikes, per-network and per-device totals.
 4. **Present** — a local dashboard for diagnosis and a story-style yearly recap.
@@ -114,12 +111,14 @@ This gives you the `mbt` command.
 |---|---|
 | `mbt today` | Today's data use, top apps, bundle and alerts |
 | `mbt bundle set 10 --days 30` | Track a 10 GB bundle that started today (`--start 2026-12-01`); `mbt bundle` shows what's left |
+| `mbt laptop` | Laptop data per network, and who used your laptop's hotspot |
+| `mbt name aa:bb:cc:dd:ee:ff "Paul's phone"` | Give a hotspot device a name |
 | `mbt collect` | Reads your phone's data usage and saves it locally |
 | `mbt top` | Top apps on mobile data for the last 30 days (`--network wifi`, `--days all`) |
 | `mbt serve` | Opens the dashboard in your browser (`http://127.0.0.1:8765`) |
 | `mbt recap 2026` | Your year in numbers; the animated story is at `/recap.html?year=2026` |
 | `mbt estimate 2026-03 --mobile-gb 30` | Add your carrier's figure for a month the phone forgot (shown as **estimated**) |
-| `mbt schedule install` | Collect every 2 hours whenever the phone is connected, with desktop alerts |
+| `mbt schedule install` | Phone every 2 hours when connected, laptop every 5 minutes, with desktop alerts |
 
 Your data lives in `~/.local/share/megabyte-tracker/usage.sqlite`. Delete that file to start over.
 
@@ -148,8 +147,8 @@ uv run ruff check . && uv run ruff format --check .
 - [x] Year Wrapped story + share images
 - [x] Automatic collection every 2 hours
 - [x] Today view, bundle tracking and desktop alerts
-- [ ] Laptop collector (per network, hotspot-tethering detection)
-- [ ] Laptop hotspot: usage per connected device
+- [x] Laptop collector (per network, metered / phone-hotspot detection)
+- [x] Laptop hotspot: usage per connected device
 - [ ] Android app (on-device version for people without a laptop)
 - [ ] Optional: per-person phone hotspot usage on rooted phones
 

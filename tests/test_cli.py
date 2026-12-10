@@ -141,3 +141,18 @@ def test_collect_notify_sends_new_alerts(monkeypatch, db):
     monkeypatch.setattr(daily, "notify", lambda alerts: shown.extend(alerts) or len(alerts))
     assert cli.main(["collect", "--quiet", "--notify", "--db", db]) == 0
     assert [a.key for a in shown] == ["k"]
+
+
+def test_laptop_and_name_commands(tmp_path, capsys):
+    db = str(tmp_path / "x.sqlite")
+    assert cli.main(["laptop", "--db", db]) == 0
+    assert "No laptop data yet" in capsys.readouterr().out
+    assert cli.main(["name", "aa:bb:cc:dd:ee:ff", "Paul's phone", "--db", db]) == 0
+    assert cli.main(["name", "paul", "x", "--db", db]) == 2
+
+
+def test_database_errors_are_friendly(tmp_path, capsys):
+    folder = tmp_path / "not-a-db"
+    folder.mkdir()
+    assert cli.main(["today", "--db", str(folder)]) == 2
+    assert "mbt:" in capsys.readouterr().err

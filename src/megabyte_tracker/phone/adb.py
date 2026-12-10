@@ -51,8 +51,10 @@ def pick_device(runner: Runner, serial: str | None = None) -> str:
     """Return the serial of the phone to read, or raise a clear error."""
     output = _call(runner, ["devices"])
     states: dict[str, str] = {}
-    for line in output.splitlines()[1:]:
+    for line in output.splitlines():
         parts = line.split()
+        if line.startswith(("*", "List of")) or len(parts) < 2:
+            continue  # adb daemon messages and the header
         if len(parts) >= 2:
             states[parts[0]] = parts[1]
 
@@ -73,6 +75,12 @@ def pick_device(runner: Runner, serial: str | None = None) -> str:
         raise Unauthorized(
             "The phone has not allowed this computer yet. Unlock it and tap Allow on the "
             "'Allow USB debugging?' popup on the phone."
+        )
+    if state == "no":  # "no permissions"
+        raise AdbError(
+            "This computer may not use the phone over USB yet (no permissions). "
+            "Install the Android udev rules (`sudo apt install android-sdk-platform-tools-common`) "
+            "and reconnect the phone."
         )
     if state != "device":
         raise AdbError(f"The phone is in state '{state}'. Reconnect it and try again.")

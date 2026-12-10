@@ -32,3 +32,9 @@ def test_parse_package_uids(packages):
 )
 def test_label_for_special_and_unknown_uids(packages, uid, label):
     assert label_for_uid(uid, packages) == label
+
+
+def test_work_profile_uid_uses_main_app_name():
+    from megabyte_tracker.phone.packages import label_for_uid
+
+    assert label_for_uid(1010123, {10123: ["com.whatsapp"]}) == "com.whatsapp (work profile)"

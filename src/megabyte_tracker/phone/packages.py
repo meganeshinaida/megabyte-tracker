@@ -26,6 +26,8 @@ def parse_package_uids(text: str) -> dict[int, list[str]]:
 def label_for_uid(uid: int, packages: dict[int, list[str]]) -> str:
     if uid in SPECIAL_UIDS:
         return SPECIAL_UIDS[uid]
+    if uid >= 100000:  # another Android user, such as a work profile
+        return f"{label_for_uid(uid % 100000, packages)} (work profile)"
     names = packages.get(uid)
     if not names:
         return f"Unknown app (uid {uid})"

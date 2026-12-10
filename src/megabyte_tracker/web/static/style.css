@@ -94,3 +94,5 @@ main { max-width: 1040px; margin: 0 auto; padding: 8px 16px 40px; display: grid;
 .alerts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .alerts li { border-left: 3px solid var(--accent); padding: 4px 10px; font-size: 14px; }
 .alerts:empty { display: none; }
+h2.sub { margin-top: 16px; }
+[hidden] { display: none !important; }
