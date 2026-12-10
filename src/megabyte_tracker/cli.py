@@ -8,7 +8,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from megabyte_tracker import __version__, analysis, store
+from megabyte_tracker import __version__, analysis, daily, laptop, store
 from megabyte_tracker.collect import collect_phone
 from megabyte_tracker.phone import adb
 from megabyte_tracker.phone.netstats import UnrecognisedFormat
@@ -32,6 +32,8 @@ def cmd_collect(args: argparse.Namespace) -> int:
             now=int(time.time()),
             save_raw=Path(args.save_raw) if args.save_raw else None,
         )
+        if args.notify:
+            daily.notify(daily.new_alerts(conn, int(time.time())))
     except adb.NoDevice as exc:
         if args.quiet:
             return 0
@@ -159,7 +161,8 @@ def cmd_schedule(args: argparse.Namespace) -> int:
             mbt_path = shutil.which("mbt") or str(Path(sys.argv[0]).resolve())
             schedule.install(unit_dir, mbt_path, run=schedule._systemctl)
             print(
-                "Automatic collection is on: every 2 hours, whenever your phone is connected.\n"
+                "Automatic collection is on: the phone every 2 hours when connected,\n"
+                "laptop usage every 5 minutes.\n"
                 f"Using {mbt_path}. Turn it off with `mbt schedule remove`."
             )
         else:
@@ -168,6 +171,122 @@ def cmd_schedule(args: argparse.Namespace) -> int:
     except (OSError, subprocess.CalledProcessError) as exc:
         print(f"Could not change the schedule: {exc}", file=sys.stderr)
         return 2
+    return 0
+
+
+def _gb(n: int) -> str:
+    return f"{n / 2**30:.1f} GB" if n >= 2**30 else f"{round(n / 2**20)} MB"
+
+
+def cmd_today(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        now = int(time.time())
+        r = daily.today_report(conn, now)
+        alerts = daily.check_alerts(conn, now)
+    finally:
+        conn.close()
+    print(f"Today ({r['date']})")
+    line = f"  Mobile data: {_gb(r['mobile'])}"
+    if r["typical_day"]:
+        line += f"  (a normal day: {_gb(r['typical_day'])})"
+    print(line)
+    if r["hotspot"]:
+        print(f"  Hotspot sharing: {_gb(r['hotspot'])}")
+    for app in r["top_apps"][:3]:
+        print(f"  - {app['label']}: {_gb(app['total'])}")
+    if r["bundle"]:
+        b = r["bundle"]
+        print(f"  Bundle: {_gb(b['remaining'])} left, {b['days_left']} days to go")
+    for a in alerts:
+        print(f"  ! {a.title}: {a.body}")
+    if not r["mobile"] and not alerts:
+        print("  Nothing yet today. Connect your phone or run `mbt collect`.")
+    return 0
+
+
+def cmd_bundle(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        if args.action == "set":
+            if args.size_gb is None:
+                print("Give the bundle size in GB, e.g. `mbt bundle set 10`", file=sys.stderr)
+                return 2
+            start = args.start or datetime.now().date().isoformat()
+            try:
+                daily.set_bundle(conn, args.size_gb, start, args.days)
+            except ValueError as exc:
+                print(exc, file=sys.stderr)
+                return 2
+            print(f"Tracking a {args.size_gb:g} GB bundle from {start} for {args.days} days.")
+            return 0
+        if args.action == "clear":
+            daily.clear_bundle(conn)
+            print("Bundle tracking is off.")
+            return 0
+        b = daily.bundle_status(conn, int(time.time()))
+    finally:
+        conn.close()
+    if b is None:
+        print("No bundle set. Example: `mbt bundle set 10 --days 30`")
+        return 0
+    print(f"Bundle {b['starts']} → {b['ends']}: {_gb(b['used'])} used, {_gb(b['remaining'])} left")
+    print(f"  {b['days_left']} days to go, about {_gb(b['per_day'])} per day")
+    if b["on_track"]:
+        print("  On track: it should last until the end.")
+    else:
+        print(f"  At this pace it runs out around {b['runs_out']}.")
+    return 0
+
+
+def cmd_sample(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        now = int(time.time())
+        added = laptop.sample(conn, now)
+        if args.notify:
+            daily.notify(daily.new_alerts(conn, now))
+    finally:
+        conn.close()
+    if args.verbose:
+        for iface, n in added.items():
+            print(f"{iface}: +{_gb(n)}")
+    return 0
+
+
+def cmd_laptop(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        start, end = _window(args.days)
+        networks = laptop.by_network(conn, start, end)
+        clients = laptop.by_client(conn, start, end)
+    finally:
+        conn.close()
+    if not networks and not clients:
+        print("No laptop data yet. `mbt schedule install` samples it every 5 minutes.")
+        return 0
+    print("Laptop data by network")
+    for n in networks:
+        flag = "  (metered: phone hotspot?)" if n["metered"] else ""
+        print(f"  {n['network']}: {_gb(n['total'])}{flag}")
+    if clients:
+        print("Who used your laptop's hotspot")
+        for c in clients:
+            print(f"  {c['name']} [{c['mac']}]: {_gb(c['total'])}")
+        print('  Give a device a name: mbt name <address> "Paul\'s phone"')
+    return 0
+
+
+def cmd_name(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        laptop.name_device(conn, args.mac, args.name)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    finally:
+        conn.close()
+    print(f"{args.mac} is now called {args.name!r}.")
     return 0
 
 
@@ -186,6 +305,7 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("--serial", help="which phone, if several are connected")
     collect.add_argument("--quiet", action="store_true", help="no output when no phone is found")
     collect.add_argument("--save-raw", metavar="DIR", help="also keep the raw phone dumps here")
+    collect.add_argument("--notify", action="store_true", help="show desktop alerts if needed")
     collect.set_defaults(func=cmd_collect)
 
     top = with_db(sub.add_parser("top", help="show the apps that used the most data"))
@@ -210,7 +330,31 @@ def build_parser() -> argparse.ArgumentParser:
     recap.add_argument("year", nargs="?", type=int)
     recap.set_defaults(func=cmd_recap)
 
-    sched = sub.add_parser("schedule", help="collect automatically every 2 hours")
+    today = with_db(sub.add_parser("today", help="today's data use and alerts"))
+    today.set_defaults(func=cmd_today)
+
+    bundle = with_db(sub.add_parser("bundle", help="track your data bundle"))
+    bundle.add_argument("action", nargs="?", choices=["show", "set", "clear"], default="show")
+    bundle.add_argument("size_gb", nargs="?", type=float, help="bundle size in GB (for set)")
+    bundle.add_argument("--start", help="first day, e.g. 2026-12-10 (default: today)")
+    bundle.add_argument("--days", type=int, default=30, help="how many days it lasts")
+    bundle.set_defaults(func=cmd_bundle)
+
+    samp = with_db(sub.add_parser("sample", help="record laptop usage since the last sample"))
+    samp.add_argument("--notify", action="store_true", help="show desktop alerts if needed")
+    samp.add_argument("--verbose", action="store_true")
+    samp.set_defaults(func=cmd_sample)
+
+    lap = with_db(sub.add_parser("laptop", help="laptop data per network and hotspot users"))
+    lap.add_argument("--days", type=_days, default="30", help="number of days, or 'all'")
+    lap.set_defaults(func=cmd_laptop)
+
+    name = with_db(sub.add_parser("name", help="name a device that uses your laptop's hotspot"))
+    name.add_argument("mac", help="device address, as shown by `mbt laptop`")
+    name.add_argument("name", help='e.g. "Paul\'s phone"')
+    name.set_defaults(func=cmd_name)
+
+    sched = sub.add_parser("schedule", help="collect automatically (phone and laptop)")
     sched.add_argument("action", choices=["install", "remove"])
     sched.set_defaults(func=cmd_schedule)
 
@@ -218,8 +362,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sqlite3
+
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, sqlite3.Error) as exc:
+        print(f"mbt: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

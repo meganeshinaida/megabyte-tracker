@@ -107,3 +107,16 @@ def test_foreign_host_header_rejected(base_url):
         base_url + "/api/top?days=all", headers={"Host": f"localhost:{port}"}
     )
     assert urllib.request.urlopen(ok, timeout=5).status == 200
+
+
+def test_api_today(base_url):
+    data = json.loads(get(base_url + "/api/today")[2])
+    assert {"date", "mobile", "typical_day", "top_apps", "bundle", "alerts"} <= set(data)
+
+
+def test_api_laptop_empty(base_url):
+    import json
+
+    status, _, body = get(f"{base_url}/api/laptop?days=7")
+    assert status == 200
+    assert json.loads(body) == {"networks": [], "clients": []}

@@ -113,3 +113,46 @@ def test_collect_unrecognised_format_exits_two(monkeypatch, db, capsys):
     use_runner(monkeypatch, lambda argv: bad if "netstats" in argv else run(argv))
     assert cli.main(["collect", "--quiet", "--db", db]) == 2
     assert "format" in capsys.readouterr().err
+
+
+def test_bundle_set_show_clear(tmp_path, capsys):
+    db = str(tmp_path / "b.sqlite")
+    assert cli.main(["bundle", "set", "10", "--start", "2026-12-01", "--db", db]) == 0
+    assert cli.main(["bundle", "--db", db]) == 0
+    assert "left" in capsys.readouterr().out
+    assert cli.main(["bundle", "set", "0", "--db", db]) == 2
+    assert cli.main(["bundle", "clear", "--db", db]) == 0
+    capsys.readouterr()
+    assert cli.main(["bundle", "--db", db]) == 0
+    assert "mbt bundle set" in capsys.readouterr().out
+
+
+def test_today_runs_on_empty_db(tmp_path, capsys):
+    assert cli.main(["today", "--db", str(tmp_path / "t.sqlite")]) == 0
+    assert "Today" in capsys.readouterr().out
+
+
+def test_collect_notify_sends_new_alerts(monkeypatch, db):
+    from megabyte_tracker import daily
+
+    use_runner(monkeypatch, fake_runner())
+    shown = []
+    monkeypatch.setattr(daily, "new_alerts", lambda conn, now: [daily.Alert("k", "T", "B")])
+    monkeypatch.setattr(daily, "notify", lambda alerts: shown.extend(alerts) or len(alerts))
+    assert cli.main(["collect", "--quiet", "--notify", "--db", db]) == 0
+    assert [a.key for a in shown] == ["k"]
+
+
+def test_laptop_and_name_commands(tmp_path, capsys):
+    db = str(tmp_path / "x.sqlite")
+    assert cli.main(["laptop", "--db", db]) == 0
+    assert "No laptop data yet" in capsys.readouterr().out
+    assert cli.main(["name", "aa:bb:cc:dd:ee:ff", "Paul's phone", "--db", db]) == 0
+    assert cli.main(["name", "paul", "x", "--db", db]) == 2
+
+
+def test_database_errors_are_friendly(tmp_path, capsys):
+    folder = tmp_path / "not-a-db"
+    folder.mkdir()
+    assert cli.main(["today", "--db", str(folder)]) == 2
+    assert "mbt:" in capsys.readouterr().err

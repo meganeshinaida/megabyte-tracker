@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `mbt today`: today's mobile data against a normal day, top apps, bundle and alerts.
+- `mbt bundle set|clear`: track a data bundle and see when it runs out at the current pace.
+- Desktop alerts (`mbt collect --notify`, used by the timer): unusual day, background data
+  hogs, heavy hotspot sharing, low bundle or a bundle that won't last. Each alert once per day.
+- Dashboard "Today" card with bundle meter and alerts.
+- Laptop tracking (`mbt sample`, every 5 minutes): data per network, metered networks flagged,
+  and an alert when the laptop uses a lot of a phone hotspot.
+- Laptop hotspot: data per connected device (`mbt laptop`), named from DHCP or with `mbt name`.
+- Dashboard "Laptop" card.
+
+### Fixed
+
+- Friendly errors instead of tracebacks for database, file and port problems.
+- adb "no permissions" state and daemon start-up lines are understood.
+- Work-profile apps get their app name.
+- Dashboard and recap no longer get stuck when the server returns an error.
+
+### Changed
+
+- megabyte-tracker is now positioned as a daily data guardian; the yearly recap is a bonus.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

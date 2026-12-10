@@ -5,7 +5,10 @@ const SVG = "http://www.w3.org/2000/svg";
 const state = { days: "30", network: "mobile" };
 
 const $ = (id) => document.getElementById(id);
-const api = (path) => fetch(path).then((r) => r.json());
+const api = (path) => fetch(path).then((r) => {
+  if (!r.ok) throw new Error(`${path} failed (${r.status})`);
+  return r.json();
+});
 
 function svg(tag, attrs = {}, text) {
   const el = document.createElementNS(SVG, tag);
@@ -85,6 +88,28 @@ function renderDays({ top, spikes }) {
   }
 }
 
+async function renderToday() {
+  const t = await api("/api/today");
+  $("today-mobile").textContent = `${formatBytes(t.mobile)} of mobile data`;
+  $("today-normal").textContent = t.typical_day
+    ? `A normal day: ${formatBytes(t.typical_day)}` : "";
+  const b = t.bundle;
+  $("bundle").hidden = !b;
+  if (b) {
+    $("bundle-fill").style.width = `${Math.min(100, (b.used / b.size) * 100)}%`;
+    $("bundle-fill").classList.toggle("warn", !b.on_track);
+    $("bundle-text").textContent = `Bundle: ${formatBytes(b.remaining)} left · ${b.days_left} days to go · `
+      + (b.on_track ? "on track" : `runs out around ${b.runs_out} at this pace`);
+  }
+  $("alerts").replaceChildren(...t.alerts.map((a) => {
+    const li = document.createElement("li");
+    const strong = document.createElement("strong");
+    strong.textContent = a.title;
+    li.append(strong, ` ${a.body}`);
+    return li;
+  }));
+}
+
 async function refresh() {
   const q = `days=${state.days}`;
   const [summary, top, hours, days, months] = await Promise.all([
@@ -94,6 +119,7 @@ async function refresh() {
     api(`/api/days?${q}`),
     api(`/api/months`),
   ]);
+  api(`/api/laptop?${q}`).then(renderLaptop).catch(showError);
 
   $("window").textContent = summary.measured_from
     ? `Measured from ${summary.measured_from} to ${summary.measured_to}`
@@ -128,10 +154,30 @@ function tabs(id, key) {
     if (!btn) return;
     for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-pressed", b === btn);
     state[key] = btn.dataset[key];
-    refresh();
+    refresh().catch(showError);
   });
 }
 
+function renderLaptop({ networks, clients }) {
+  const list = (id, rows, label) => {
+    $(id).replaceChildren(...rows.map((row) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<span></span><span class="val"></span>`;
+      li.firstChild.textContent = label(row);
+      li.lastChild.textContent = formatBytes(row.total);
+      return li;
+    }));
+  };
+  $("laptop-card").hidden = !networks.length && !clients.length;
+  list("laptop-networks", networks, (n) => n.network + (n.metered ? " · metered" : ""));
+  list("laptop-clients", clients, (c) => c.name);
+  $("laptop-clients-box").hidden = !clients.length;
+}
+
+const showError = (err) => { $("window").textContent = `Something went wrong: ${err.message}`; };
+
+renderToday().catch(showError);
+setInterval(() => renderToday().catch(showError), 5 * 60 * 1000);
 tabs("range", "days");
 tabs("network", "network");
-refresh();
+refresh().catch(showError);

@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from megabyte_tracker import analysis, store
+from megabyte_tracker import analysis, daily, laptop, store
 from megabyte_tracker.recap import build_recap
 
 STATIC = Path(__file__).parent / "static"
@@ -87,7 +87,24 @@ def api_recap(conn, query):
     return build_recap(conn, int(year), int(time.time()))
 
 
+def api_today(conn, query):
+    now = int(time.time())
+    data = daily.today_report(conn, now)
+    data["alerts"] = [vars(a) for a in daily.check_alerts(conn, now)]
+    return data
+
+
+def api_laptop(conn, query):
+    start, end = _range(query)
+    return {
+        "networks": laptop.by_network(conn, start, end),
+        "clients": laptop.by_client(conn, start, end),
+    }
+
+
 ROUTES: dict[str, Callable] = {
+    "/api/laptop": api_laptop,
+    "/api/today": api_today,
     "/api/recap": api_recap,
     "/api/summary": api_summary,
     "/api/top": api_top,

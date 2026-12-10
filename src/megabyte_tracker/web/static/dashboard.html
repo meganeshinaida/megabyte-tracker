@@ -22,6 +22,19 @@
   </header>
 
   <main>
+    <section class="card today" id="today-card">
+      <div class="card-head">
+        <h2>Today</h2>
+        <p class="muted" id="today-normal"></p>
+      </div>
+      <p class="big" id="today-mobile">–</p>
+      <div id="bundle" hidden>
+        <div class="meter"><span id="bundle-fill"></span></div>
+        <p class="muted" id="bundle-text"></p>
+      </div>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+
     <section class="tiles">
       <article class="tile"><h2>Mobile data</h2><p class="big" id="t-mobile">–</p></article>
       <article class="tile"><h2>Wi-Fi</h2><p class="big" id="t-wifi">–</p></article>
@@ -54,6 +67,16 @@
         <p class="muted">Mobile data · <span class="badge">spike</span> = far above a normal day</p>
         <ol class="days" id="days"></ol>
       </article>
+    </section>
+
+    <section class="card" id="laptop-card" hidden>
+      <h2>Laptop</h2>
+      <p class="muted">Data per network · metered usually means your phone's hotspot</p>
+      <ol class="days" id="laptop-networks"></ol>
+      <div id="laptop-clients-box" hidden>
+        <h2 class="sub">Who used your laptop's hotspot</h2>
+        <ol class="days" id="laptop-clients"></ol>
+      </div>
     </section>
 
     <section class="card">

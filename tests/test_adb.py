@@ -77,3 +77,20 @@ def test_dump_commands_target_serial():
         ["-s", "S1", "shell", "dumpsys", "netstats", "--full", "--uid"],
         ["-s", "S1", "shell", "cmd", "package", "list", "packages", "-U"],
     ]
+
+
+def test_daemon_lines_and_no_permissions():
+    from megabyte_tracker.phone import adb
+
+    out = (
+        "* daemon not running; starting now at tcp:5037\n* daemon started successfully\n"
+        "List of devices attached\nABC\tdevice\n"
+    )
+    assert adb.pick_device(lambda argv: out) == "ABC"
+    bad = "List of devices attached\nABC\tno permissions (user in plugdev group); see [x]\n"
+    try:
+        adb.pick_device(lambda argv: bad)
+    except adb.AdbError as exc:
+        assert "permissions" in str(exc)
+    else:
+        raise AssertionError("expected AdbError")
