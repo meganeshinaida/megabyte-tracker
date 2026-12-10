@@ -87,3 +87,10 @@ main { max-width: 1040px; margin: 0 auto; padding: 8px 16px 40px; display: grid;
   .bars li { grid-template-columns: 1fr auto; }
   .bars .track { grid-column: 1 / -1; grid-row: 2; }
 }
+.today .big { margin: 4px 0 10px; }
+.meter { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin-bottom: 6px; }
+.meter span { display: block; height: 100%; background: var(--wifi); }
+.meter span.warn { background: var(--accent); }
+.alerts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.alerts li { border-left: 3px solid var(--accent); padding: 4px 10px; font-size: 14px; }
+.alerts:empty { display: none; }

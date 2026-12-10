@@ -2,10 +2,10 @@
 
 # 📶 megabyte-tracker
 
-**Find out where every megabyte of your internet goes — and get a yearly recap of it.**
+**Your daily data guardian: see where every megabyte goes, and get warned before your bundle runs out.**
 
-Per-app data usage from your Android phone, your laptop's traffic, who used your hotspot,
-and a *Wrapped*-style story of your year online. 100% local. No accounts. No telemetry.
+Per-app data usage from your Android phone, today's use against a normal day, bundle tracking,
+desktop alerts when something eats your data — plus a yearly recap. 100% local. No accounts. No telemetry.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
@@ -32,6 +32,11 @@ actually enjoy reading.
 > 🚧 Version 0.1 covers the phone, the dashboard and the yearly recap. Laptop tracking and
 > per-person hotspot usage are next — see the [roadmap](#roadmap).
 
+- 📅 **Today, every day** — today's mobile data against a normal day, and the apps behind it.
+- 📦 **Bundle tracking** — how much of your data bundle is left and the day it will run out at
+  your current pace.
+- 🔔 **Alerts** — a desktop notification when today is unusual, an app burns data in the
+  background, your hotspot shares a lot, or your bundle won't last.
 - 📱 **Phone, per app** — bytes used by every Android app, split **mobile data vs Wi-Fi**
   and **foreground vs background**, hour by hour. Read over USB or wireless debugging with `adb`.
   **No root, no app to install on the phone.**
@@ -41,7 +46,7 @@ actually enjoy reading.
 - 👥 **Who used my connection** — when your laptop shares its connection, see usage
   **per connected device** (give them names like "Paul's phone").
 - 🕵️ **Diagnosis dashboard** — top apps, background-heavy apps, unusual spikes, hourly heatmap.
-- 🎁 **Year Wrapped** — a tap-through animated story of your year online, with shareable images.
+- 🎁 **Yearly recap (bonus)** — a tap-through animated story of your year online, with shareable images.
   Every number is labelled **measured** or **estimated**, never mixed up.
 - 🗄️ **Your own history** — everything is stored in a local SQLite database, so it outlives the
   phone's short retention window and laptop reboots.
@@ -107,12 +112,14 @@ This gives you the `mbt` command.
 
 | Command | What it does |
 |---|---|
+| `mbt today` | Today's data use, top apps, bundle and alerts |
+| `mbt bundle set 10 --days 30` | Track a 10 GB bundle that started today (`--start 2026-12-01`); `mbt bundle` shows what's left |
 | `mbt collect` | Reads your phone's data usage and saves it locally |
 | `mbt top` | Top apps on mobile data for the last 30 days (`--network wifi`, `--days all`) |
 | `mbt serve` | Opens the dashboard in your browser (`http://127.0.0.1:8765`) |
 | `mbt recap 2026` | Your year in numbers; the animated story is at `/recap.html?year=2026` |
 | `mbt estimate 2026-03 --mobile-gb 30` | Add your carrier's figure for a month the phone forgot (shown as **estimated**) |
-| `mbt schedule install` | Collect automatically every 2 hours whenever the phone is connected |
+| `mbt schedule install` | Collect every 2 hours whenever the phone is connected, with desktop alerts |
 
 Your data lives in `~/.local/share/megabyte-tracker/usage.sqlite`. Delete that file to start over.
 
@@ -140,6 +147,7 @@ uv run ruff check . && uv run ruff format --check .
 - [x] Diagnosis dashboard
 - [x] Year Wrapped story + share images
 - [x] Automatic collection every 2 hours
+- [x] Today view, bundle tracking and desktop alerts
 - [ ] Laptop collector (per network, hotspot-tethering detection)
 - [ ] Laptop hotspot: usage per connected device
 - [ ] Android app (on-device version for people without a laptop)

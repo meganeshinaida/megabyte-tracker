@@ -22,6 +22,19 @@
   </header>
 
   <main>
+    <section class="card today" id="today-card">
+      <div class="card-head">
+        <h2>Today</h2>
+        <p class="muted" id="today-normal"></p>
+      </div>
+      <p class="big" id="today-mobile">–</p>
+      <div id="bundle" hidden>
+        <div class="meter"><span id="bundle-fill"></span></div>
+        <p class="muted" id="bundle-text"></p>
+      </div>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+
     <section class="tiles">
       <article class="tile"><h2>Mobile data</h2><p class="big" id="t-mobile">–</p></article>
       <article class="tile"><h2>Wi-Fi</h2><p class="big" id="t-wifi">–</p></article>

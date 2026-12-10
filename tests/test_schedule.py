@@ -8,7 +8,7 @@ TIMER = "megabyte-tracker-collect.timer"
 def test_unit_files_content():
     units = schedule.unit_files("/home/u/.local/bin/mbt")
     assert set(units) == {SERVICE, TIMER}
-    assert "ExecStart=/home/u/.local/bin/mbt collect --quiet" in units[SERVICE]
+    assert "ExecStart=/home/u/.local/bin/mbt collect --quiet --notify" in units[SERVICE]
     assert "Nice=15" in units[SERVICE]
     assert "OnCalendar=*-*-* 00/2:00:00" in units[TIMER]
     assert "Persistent=true" in units[TIMER]

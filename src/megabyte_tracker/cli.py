@@ -8,7 +8,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from megabyte_tracker import __version__, analysis, store
+from megabyte_tracker import __version__, analysis, daily, store
 from megabyte_tracker.collect import collect_phone
 from megabyte_tracker.phone import adb
 from megabyte_tracker.phone.netstats import UnrecognisedFormat
@@ -32,6 +32,8 @@ def cmd_collect(args: argparse.Namespace) -> int:
             now=int(time.time()),
             save_raw=Path(args.save_raw) if args.save_raw else None,
         )
+        if args.notify:
+            daily.notify(daily.new_alerts(conn, int(time.time())))
     except adb.NoDevice as exc:
         if args.quiet:
             return 0
@@ -171,6 +173,71 @@ def cmd_schedule(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gb(n: int) -> str:
+    return f"{n / 2**30:.1f} GB" if n >= 2**30 else f"{round(n / 2**20)} MB"
+
+
+def cmd_today(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        now = int(time.time())
+        r = daily.today_report(conn, now)
+        alerts = daily.check_alerts(conn, now)
+    finally:
+        conn.close()
+    print(f"Today ({r['date']})")
+    line = f"  Mobile data: {_gb(r['mobile'])}"
+    if r["typical_day"]:
+        line += f"  (a normal day: {_gb(r['typical_day'])})"
+    print(line)
+    if r["hotspot"]:
+        print(f"  Hotspot sharing: {_gb(r['hotspot'])}")
+    for app in r["top_apps"][:3]:
+        print(f"  - {app['label']}: {_gb(app['total'])}")
+    if r["bundle"]:
+        b = r["bundle"]
+        print(f"  Bundle: {_gb(b['remaining'])} left, {b['days_left']} days to go")
+    for a in alerts:
+        print(f"  ! {a.title}: {a.body}")
+    if not r["mobile"] and not alerts:
+        print("  Nothing yet today. Connect your phone or run `mbt collect`.")
+    return 0
+
+
+def cmd_bundle(args: argparse.Namespace) -> int:
+    conn = _open(args)
+    try:
+        if args.action == "set":
+            if args.size_gb is None:
+                print("Give the bundle size in GB, e.g. `mbt bundle set 10`", file=sys.stderr)
+                return 2
+            start = args.start or datetime.now().date().isoformat()
+            try:
+                daily.set_bundle(conn, args.size_gb, start, args.days)
+            except ValueError as exc:
+                print(exc, file=sys.stderr)
+                return 2
+            print(f"Tracking a {args.size_gb:g} GB bundle from {start} for {args.days} days.")
+            return 0
+        if args.action == "clear":
+            daily.clear_bundle(conn)
+            print("Bundle tracking is off.")
+            return 0
+        b = daily.bundle_status(conn, int(time.time()))
+    finally:
+        conn.close()
+    if b is None:
+        print("No bundle set. Example: `mbt bundle set 10 --days 30`")
+        return 0
+    print(f"Bundle {b['starts']} → {b['ends']}: {_gb(b['used'])} used, {_gb(b['remaining'])} left")
+    print(f"  {b['days_left']} days to go, about {_gb(b['per_day'])} per day")
+    if b["on_track"]:
+        print("  On track: it should last until the end.")
+    else:
+        print(f"  At this pace it runs out around {b['runs_out']}.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mbt", description="Find out where every megabyte of your internet goes."
@@ -186,6 +253,7 @@ def build_parser() -> argparse.ArgumentParser:
     collect.add_argument("--serial", help="which phone, if several are connected")
     collect.add_argument("--quiet", action="store_true", help="no output when no phone is found")
     collect.add_argument("--save-raw", metavar="DIR", help="also keep the raw phone dumps here")
+    collect.add_argument("--notify", action="store_true", help="show desktop alerts if needed")
     collect.set_defaults(func=cmd_collect)
 
     top = with_db(sub.add_parser("top", help="show the apps that used the most data"))
@@ -209,6 +277,16 @@ def build_parser() -> argparse.ArgumentParser:
     recap = with_db(sub.add_parser("recap", help="summary of your year online"))
     recap.add_argument("year", nargs="?", type=int)
     recap.set_defaults(func=cmd_recap)
+
+    today = with_db(sub.add_parser("today", help="today's data use and alerts"))
+    today.set_defaults(func=cmd_today)
+
+    bundle = with_db(sub.add_parser("bundle", help="track your data bundle"))
+    bundle.add_argument("action", nargs="?", choices=["show", "set", "clear"], default="show")
+    bundle.add_argument("size_gb", nargs="?", type=float, help="bundle size in GB (for set)")
+    bundle.add_argument("--start", help="first day, e.g. 2026-12-10 (default: today)")
+    bundle.add_argument("--days", type=int, default=30, help="how many days it lasts")
+    bundle.set_defaults(func=cmd_bundle)
 
     sched = sub.add_parser("schedule", help="collect automatically every 2 hours")
     sched.add_argument("action", choices=["install", "remove"])

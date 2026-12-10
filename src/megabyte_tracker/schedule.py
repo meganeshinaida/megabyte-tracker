@@ -35,7 +35,7 @@ Description=megabyte-tracker: collect phone data usage
 
 [Service]
 Type=oneshot
-ExecStart={_quote(mbt_path)} collect --quiet
+ExecStart={_quote(mbt_path)} collect --quiet --notify
 Nice=15
 IOSchedulingClass=idle
 """

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `mbt today`: today's mobile data against a normal day, top apps, bundle and alerts.
+- `mbt bundle set|clear`: track a data bundle and see when it runs out at the current pace.
+- Desktop alerts (`mbt collect --notify`, used by the timer): unusual day, background data
+  hogs, heavy hotspot sharing, low bundle or a bundle that won't last. Each alert once per day.
+- Dashboard "Today" card with bundle meter and alerts.
+
+### Changed
+
+- megabyte-tracker is now positioned as a daily data guardian; the yearly recap is a bonus.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

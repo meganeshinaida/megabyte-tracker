@@ -85,6 +85,28 @@ function renderDays({ top, spikes }) {
   }
 }
 
+async function renderToday() {
+  const t = await api("/api/today");
+  $("today-mobile").textContent = `${formatBytes(t.mobile)} of mobile data`;
+  $("today-normal").textContent = t.typical_day
+    ? `A normal day: ${formatBytes(t.typical_day)}` : "";
+  const b = t.bundle;
+  $("bundle").hidden = !b;
+  if (b) {
+    $("bundle-fill").style.width = `${Math.min(100, (b.used / b.size) * 100)}%`;
+    $("bundle-fill").classList.toggle("warn", !b.on_track);
+    $("bundle-text").textContent = `Bundle: ${formatBytes(b.remaining)} left · ${b.days_left} days to go · `
+      + (b.on_track ? "on track" : `runs out around ${b.runs_out} at this pace`);
+  }
+  $("alerts").replaceChildren(...t.alerts.map((a) => {
+    const li = document.createElement("li");
+    const strong = document.createElement("strong");
+    strong.textContent = a.title;
+    li.append(strong, ` ${a.body}`);
+    return li;
+  }));
+}
+
 async function refresh() {
   const q = `days=${state.days}`;
   const [summary, top, hours, days, months] = await Promise.all([
@@ -132,6 +154,8 @@ function tabs(id, key) {
   });
 }
 
+renderToday();
+setInterval(renderToday, 5 * 60 * 1000);
 tabs("range", "days");
 tabs("network", "network");
 refresh();
